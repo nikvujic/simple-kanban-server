@@ -9,14 +9,24 @@ A kanban board REST API built with Express, TypeScript, Prisma, and PostgreSQL.
 
 ## Quick start (Docker)
 
-Runs the API and Postgres together. Migrations run automatically on startup.
+Runs the frontend, API and Postgres together. Migrations run automatically on startup.
+
+The frontend is built from [simple-kanban](https://github.com/nikvujic/simple-kanban), cloned next to this repo:
 
 ```bash
+git clone https://github.com/nikvujic/simple-kanban.git
+git clone https://github.com/nikvujic/simple-kanban-server.git
+cd simple-kanban-server
 cp .env.example .env   # then edit values as needed
 docker compose up -d --build
 ```
 
-API is available at `http://localhost:17600`.
+| Service | URL |
+|---------|-----|
+| Frontend | `http://localhost:8080` |
+| API | `http://localhost:17600/api` |
+
+To build the frontend against another API, set `VITE_API_URL` in `.env` or the shell.
 
 To seed the database (one-off):
 
@@ -66,8 +76,8 @@ When running via `docker compose up`, `DATABASE_URL` is overridden to point at t
 
 | Command | Description |
 |---------|-------------|
-| `docker compose up -d` | Start app + db in background |
-| `docker compose up -d --build` | Rebuild image and start |
+| `docker compose up -d` | Start all services in background |
+| `docker compose up -d --build` | Rebuild images and start |
 | `docker compose logs -f app` | Tail server logs |
 | `docker compose stop` | Stop without removing containers |
 | `docker compose down` | Stop and remove containers (volume kept) |

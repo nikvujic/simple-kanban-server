@@ -1,0 +1,48 @@
+name: simple-kanban-server
+
+services:
+  postgres:
+    image: postgres:16
+    container_name: simple-kanban-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: kanban_user
+      POSTGRES_PASSWORD: kanban_password
+      POSTGRES_DB: simple-kanban
+    ports:
+      - "127.0.0.1:5433:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U kanban_user -d simple-kanban"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  app:
+    build: .
+    container_name: simple-kanban-app
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    env_file: .env
+    environment:
+      DATABASE_URL: postgresql://kanban_user:kanban_password@postgres:5432/simple-kanban?schema=public
+      PORT: "4000"
+    ports:
+      - "17600:4000"
+    command: sh -c "npx prisma migrate deploy && node dist/server.js"
+
+  web:
+    build:
+      context: ../simple-kanban
+      args:
+        VITE_API_URL: ${VITE_API_URL:-http://localhost:17600/api}
+    container_name: simple-kanban-web
+    restart: unless-stopped
+    ports:
+      - "8080:80"
+
+volumes:
+  postgres_data:
