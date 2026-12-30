@@ -1,0 +1,53 @@
+name: simple-kanban
+
+services:
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    depends_on:
+      - app
+      - web
+    environment:
+      DOMAIN: ${DOMAIN:?}
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+
+  web:
+    image: ghcr.io/nikvujic/simple-kanban:latest
+    restart: unless-stopped
+
+  app:
+    image: ghcr.io/nikvujic/simple-kanban-server:latest
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgresql://kanban_user:${POSTGRES_PASSWORD:?}@postgres:5432/simple-kanban?schema=public
+      JWT_SECRET: ${JWT_SECRET:?}
+      PORT: "4000"
+    command: sh -c "npx prisma migrate deploy && node dist/server.js"
+
+  postgres:
+    image: postgres:16
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: kanban_user
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?}
+      POSTGRES_DB: simple-kanban
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U kanban_user -d simple-kanban"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  caddy_data:
+  postgres_data:
